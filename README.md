@@ -6,6 +6,23 @@ A small Neovim bridge for keeping your editor context close to an agent running 
 The plugin owns neither the agent terminal UI nor the agent conversation. Neovim produces context, Herdr owns the
 pane and agent lifecycle, and the agent keeps its normal terminal interface.
 
+## Relationship to Sidekick
+
+This project is inspired by and builds on the workflow and context model pioneered by
+[folke/sidekick.nvim](https://github.com/folke/sidekick.nvim). In particular, it adopts Sidekick's context-template
+vocabulary, prompt-oriented UX, and `{this}` / `{position}` / `{selection}` semantics.
+
+- When Sidekick is installed, the bridge builds directly on its public `sidekick.cli.render` and
+  `sidekick.cli.prompt` APIs. Sidekick remains the source of truth for prompts, custom context variables,
+  diagnostics, quickfix entries, and Tree-sitter text objects.
+- Without Sidekick, the built-in provider offers an independent, dependency-free compatibility implementation of
+  the core context workflow.
+- Sidekick's terminal and multiplexer layer is not embedded here. Herdr owns pane and agent lifecycle, while this
+  project supplies the adapter and safety boundary between Neovim context and Herdr transport.
+
+Sidekick is licensed under the [Apache License 2.0](https://github.com/folke/sidekick.nvim/blob/main/LICENSE). This
+project is independently distributed under MIT and does not bundle Sidekick source code.
+
 > [!IMPORTANT]
 > This project is an early preview. It is tested with Herdr 0.8.2 and Codex CLI on macOS. Linux is covered by unit
 > tests; Windows integration has not been verified yet.
@@ -201,6 +218,11 @@ The module boundaries and transport safety decisions are documented in [docs/arc
 ## Non-affiliation
 
 This is an independent community project. It is not affiliated with or endorsed by Herdr, Sidekick, or OpenAI.
+
+## Acknowledgements
+
+Special thanks to [Folke Lemaitre](https://github.com/folke) and the Sidekick contributors. Sidekick established the
+Neovim context and prompt workflow that this bridge adapts to a Herdr-native agent pane.
 
 ## License
 
