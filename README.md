@@ -1,0 +1,207 @@
+# herdr-agent-bridge.nvim
+
+A small Neovim bridge for keeping your editor context close to an agent running in a native
+[Herdr](https://herdr.dev/) pane.
+
+The plugin owns neither the agent terminal UI nor the agent conversation. Neovim produces context, Herdr owns the
+pane and agent lifecycle, and the agent keeps its normal terminal interface.
+
+> [!IMPORTANT]
+> This project is an early preview. It is tested with Herdr 0.8.2 and Codex CLI on macOS. Linux is covered by unit
+> tests; Windows integration has not been verified yet.
+
+## Features
+
+- Opens or focuses one agent in the current Herdr workspace.
+- Creates a right-hand agent pane at 30% width by default.
+- Sends the current file, cursor/range, or visual selection without nesting tmux inside Herdr.
+- Focuses an agent instead of typing when the latest Herdr discovery response reports it as `blocked`.
+- Treats Herdr's startup `agent_not_ready` response as a recoverable interactive state.
+- Resolves the live pane workspace before each action, so moving a pane does not leave discovery on the launch-time workspace.
+- Works without Sidekick through a built-in Neovim context provider.
+- Optionally reuses Sidekick's context renderer and prompt library.
+
+## Requirements
+
+- Neovim 0.10 or newer.
+- Herdr 0.7.5 or newer; Herdr 0.8.2 is the currently verified version.
+- An agent executable supported by Herdr, such as `codex`, installed and authenticated normally.
+- Neovim must run inside a Herdr pane so `HERDR_ENV` and `HERDR_PANE_ID` are available. The live workspace is resolved
+  from that caller pane for every action; inherited `HERDR_WORKSPACE_ID` is launch-time information only.
+
+The optional Sidekick provider follows Sidekick's own requirements, currently Neovim 0.11.2 or newer.
+
+## Installation
+
+With lazy.nvim:
+
+```lua
+{
+  "WorksOnMyVM/herdr-agent-bridge.nvim",
+  main = "herdr_agent",
+  lazy = false,
+  opts = {
+    context = { provider = "auto" },
+    pane = { size = 0.30 },
+    keymaps = {
+      open = "<leader>aa",
+      send_this = "<leader>at",
+      send_file = "<leader>af",
+      send_selection = "<leader>av",
+      prompt = "<leader>ap",
+    },
+  },
+}
+```
+
+For local development, replace the repository string with:
+
+```lua
+{
+  dir = "/path/to/herdr-agent-bridge",
+  main = "herdr_agent",
+  lazy = false,
+  opts = { --[[ same options ]] },
+}
+```
+
+No keymaps are installed unless explicitly configured.
+
+## Recommended workflow
+
+| Mapping | Context | Result |
+| --- | --- | --- |
+| `<leader>aa` | — | Start or focus the workspace agent |
+| `<leader>at` | `{this}` | Cursor/range reference in a file; `this` plus selection in a non-file buffer |
+| `<leader>af` | `{file}` | Current file reference, such as `@lua/example.lua` |
+| `<leader>av` | `{selection}` | Dedented visual selection |
+| `<leader>ap` | Prompt library | Select a rendered prompt and stage it in the agent input |
+
+Context is pasted into the agent input and the pane is focused. It is deliberately not submitted automatically, so
+you can inspect or extend it before pressing Enter.
+
+## Context providers
+
+`context.provider` accepts `"auto"`, `"builtin"`, `"sidekick"`, or a custom provider table.
+
+### Built-in
+
+The built-in provider has no plugin dependency and supports:
+
+- `{file}`, `{position}`, `{line}`, `{this}`, `{selection}`
+- `{buffers}`, `{diagnostics}`, `{diagnostics_all}`, `{quickfix}`
+- configurable prompt templates rendered through `vim.ui.select`
+
+### Sidekick
+
+When `folke/sidekick.nvim` is installed, `"auto"` uses its public `sidekick.cli.render` and `sidekick.cli.prompt`
+interfaces. This preserves Sidekick prompts, custom context variables, diagnostics, quickfix entries, and Tree-sitter
+text objects while Herdr remains the transport.
+
+The adapter contains a tested compatibility shim for Sidekick's first lazy load. All Sidekick-specific knowledge is
+isolated in `lua/herdr_agent/context/sidekick.lua`.
+
+The built-in provider intentionally follows Sidekick's `{this}` behavior: it resolves to a cursor or visual-range
+reference in a real file, and to `this` plus `{selection}` in a non-file buffer. Use `{selection}` / `<leader>av` when
+the selected source text itself must be sent from a file.
+
+### Custom
+
+```lua
+require("herdr_agent").setup({
+  context = {
+    provider = {
+      render = function(template)
+        return template == "{file}" and "@custom-context.lua" or nil
+      end,
+      select_prompt = function(callback)
+        callback("Review @custom-context.lua")
+      end,
+    },
+  },
+})
+```
+
+## Commands
+
+- `:HerdrAgentOpen`
+- `:HerdrAgentSendThis`
+- `:HerdrAgentSendFile`
+- `:HerdrAgentSendSelection`
+- `:HerdrAgentPrompt`
+- `:checkhealth herdr_agent`
+
+## Lua API
+
+`require("herdr_agent")` exposes `setup`, `open`, `send_this`, `send_file`, `send_selection`, `prompt`, and
+`context_provider`. The last function returns the active provider name (`"builtin"`, `"sidekick"`, or a custom
+provider's `name`) and is useful for diagnostics.
+
+## Configuration
+
+```lua
+require("herdr_agent").setup({
+  executable = nil, -- HERDR_BIN_PATH, then "herdr"
+  agent = {
+    kind = "codex",
+    -- globally unique string matching [a-z][a-z0-9_-]{0,31},
+    -- function(workspace_id),
+    -- or generated nvim_<workspace>
+    name = nil,
+  },
+  pane = {
+    direction = "right",
+    size = 0.30, -- share assigned to the new agent pane
+  },
+  context = {
+    provider = "auto",
+    sidekick = { plugin = "sidekick.nvim" },
+  },
+  prompts = {
+    -- merged with the built-in prompt library
+  },
+  keymaps = {
+    open = false,
+    send_this = false,
+    send_file = false,
+    send_selection = false,
+    prompt = false,
+  },
+  max_context_bytes = 64 * 1024,
+})
+```
+
+Herdr agent names are unique across all live workspaces. If you override `agent.name` and use several workspaces at
+once, prefer a `function(workspace_id)` that derives a distinct valid name.
+
+## Safety boundaries
+
+- The plugin does not accept Codex directory trust, approvals, or interactive questions for you.
+- An agent reported as blocked by the latest discovery snapshot is focused instead of sent staged context.
+- Existing Herdr agents and panes are reused; the plugin does not migrate tmux sessions.
+- Context is limited to 64 KiB by default.
+- Context containing terminal control bytes is rejected before raw pane transport.
+- The project does not inspect nested tmux sessions.
+
+Staging is intentionally implemented with Herdr's raw pane surface because `agent prompt` submits immediately, while
+this plugin leaves the text editable in the agent input. State can change after discovery, so this check is a safety
+guard rather than an atomic approval boundary; Herdr and the agent remain responsible for interactive approvals.
+
+## Development
+
+```bash
+make test
+stylua --check lua plugin tests
+```
+
+Tests use only Neovim's headless Lua runner; no Lua test framework is required.
+
+The module boundaries and transport safety decisions are documented in [docs/architecture.md](docs/architecture.md).
+
+## Non-affiliation
+
+This is an independent community project. It is not affiliated with or endorsed by Herdr, Sidekick, or OpenAI.
+
+## License
+
+MIT

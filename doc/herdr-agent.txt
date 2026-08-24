@@ -1,0 +1,66 @@
+*herdr-agent.txt*                         Neovim context for Herdr agent panes
+
+==============================================================================
+CONTENTS                                                     *herdr-agent*
+
+1. Introduction                                      |herdr-agent-introduction|
+2. Setup                                                    |herdr-agent-setup|
+3. Commands                                              |herdr-agent-commands|
+4. Context providers                            |herdr-agent-context-providers|
+
+==============================================================================
+1. Introduction                                  *herdr-agent-introduction*
+
+herdr-agent-bridge.nvim sends Neovim context to an agent running in a native
+Herdr pane. Herdr owns the pane and agent lifecycle; this plugin renders
+editor context and stages it in the agent input.
+
+The plugin does not automatically accept directory trust, approvals, or other
+interactive agent questions. Context containing terminal control bytes is
+rejected before transport.
+
+==============================================================================
+2. Setup                                                *herdr-agent-setup*
+
+No keymaps are installed by default. Example: >lua
+
+  require("herdr_agent").setup({
+    context = { provider = "auto" },
+    pane = { size = 0.30 },
+    keymaps = {
+      open = "<leader>aa",
+      send_this = "<leader>at",
+      send_file = "<leader>af",
+      send_selection = "<leader>av",
+      prompt = "<leader>ap",
+    },
+  })
+<
+
+See README.md for the complete configuration table.
+
+==============================================================================
+3. Commands                                          *herdr-agent-commands*
+
+:HerdrAgentOpen             Start or focus the workspace agent.
+:HerdrAgentSendThis         Send a file range, or `this` plus a selection.
+:HerdrAgentSendFile         Send the current file reference.
+:HerdrAgentSendSelection    Send the active visual selection.
+:HerdrAgentPrompt           Select and stage a rendered prompt.
+:checkhealth herdr_agent    Check Herdr and context-provider availability.
+
+==============================================================================
+4. Context providers                        *herdr-agent-context-providers*
+
+"builtin" supports file, position, line, this, selection, buffers,
+diagnostics, diagnostics_all, quickfix, and configurable prompts without
+another plugin.
+
+"sidekick" reuses Sidekick's context renderer and prompt library but leaves
+all terminal and session management to Herdr.
+
+"auto" selects Sidekick when available and otherwise uses the built-in
+provider. A custom provider implements render(template) and
+select_prompt(callback).
+
+vim:tw=78:ts=8:noet:ft=help:norl:
