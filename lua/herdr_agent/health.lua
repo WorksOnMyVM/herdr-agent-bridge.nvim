@@ -17,7 +17,7 @@ function M.check()
     vim.health.ok(("Inherited Herdr caller context for pane %s"):format(vim.env.HERDR_PANE_ID))
     if vim.env.HERDR_WORKSPACE_ID and vim.env.HERDR_WORKSPACE_ID ~= "" then
       vim.health.info(
-        ("Launch-time workspace: %s; actions resolve the live workspace"):format(vim.env.HERDR_WORKSPACE_ID)
+        ("Launch-time workspace: %s; actions resolve the live tab and workspace"):format(vim.env.HERDR_WORKSPACE_ID)
       )
     end
   else

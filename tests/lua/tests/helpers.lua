@@ -27,6 +27,22 @@ function M.with_fake_system(responses, callback)
   end
 end
 
+function M.with_notifications(callback)
+  local original = vim.notify
+  local notifications = {}
+  vim.notify = function(message, level, opts)
+    notifications[#notifications + 1] = { message = message, level = level, opts = opts }
+  end
+
+  local ok, err = xpcall(function()
+    callback(notifications)
+  end, debug.traceback)
+  vim.notify = original
+  if not ok then
+    error(err, 0)
+  end
+end
+
 function M.herdr_env()
   vim.env.HERDR_ENV = "1"
   vim.env.HERDR_WORKSPACE_ID = "w1"
@@ -34,12 +50,15 @@ function M.herdr_env()
   vim.env.HERDR_BIN_PATH = "herdr"
 end
 
-function M.current_pane_response(workspace_id, pane_id)
+function M.current_pane_response(workspace_id, pane_id, tab_id)
   workspace_id = workspace_id or "w1"
   pane_id = pane_id or (workspace_id .. ":p1")
+  tab_id = tab_id or (workspace_id .. ":t1")
   return {
     code = 0,
-    stdout = vim.json.encode({ result = { pane = { pane_id = pane_id, workspace_id = workspace_id } } }),
+    stdout = vim.json.encode({
+      result = { pane = { pane_id = pane_id, tab_id = tab_id, workspace_id = workspace_id } },
+    }),
     stderr = "",
   }
 end

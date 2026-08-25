@@ -19,17 +19,19 @@ T.test("public interface sends custom-provider context through Herdr", function(
     Helpers.current_pane_response(),
     {
       code = 0,
-      stdout = '{"result":{"agents":[{"agent":"codex","workspace_id":"w1","pane_id":"w1:p7","state":"idle"}]}}',
+      stdout = '{"result":{"agents":[{"agent":"codex","workspace_id":"w1","tab_id":"w1:t1","pane_id":"w1:p7","state":"idle"}]}}',
       stderr = "",
     },
+    Helpers.current_pane_response(),
     { code = 0, stdout = '{"type":"ok"}', stderr = "" },
     { code = 0, stdout = '{"type":"ok"}', stderr = "" },
   }, function(calls)
     Agent.send_file()
     T.wait(function()
-      return #calls == 4
+      return #calls == 5
     end)
-    T.eq(calls[3][5], "\27[200~@custom.lua\n\27[201~")
+    T.eq(calls[3], { "herdr", "pane", "current", "--current" })
+    T.eq(calls[4][5], "\27[200~@custom.lua\n\27[201~")
   end)
 end)
 
@@ -74,17 +76,19 @@ T.test("plugin file registers working user commands", function()
     Helpers.current_pane_response(),
     {
       code = 0,
-      stdout = '{"result":{"agents":[{"agent":"codex","workspace_id":"w1","pane_id":"w1:p8","state":"idle"}]}}',
+      stdout = '{"result":{"agents":[{"agent":"codex","workspace_id":"w1","tab_id":"w1:t1","pane_id":"w1:p8","state":"idle"}]}}',
       stderr = "",
     },
+    Helpers.current_pane_response(),
     { code = 0, stdout = '{"type":"ok"}', stderr = "" },
     { code = 0, stdout = '{"type":"ok"}', stderr = "" },
   }, function(calls)
     vim.cmd("'<,'>HerdrAgentSendSelection")
     T.wait(function()
-      return #calls == 4
+      return #calls == 5
     end)
-    T.eq(calls[3][5], "\27[200~alpha\n  beta\n\27[201~")
+    T.eq(calls[3], { "herdr", "pane", "current", "--current" })
+    T.eq(calls[4][5], "\27[200~alpha\n  beta\n\27[201~")
   end)
   vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "x", false)
 end)

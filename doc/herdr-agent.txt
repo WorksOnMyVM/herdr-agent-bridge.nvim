@@ -42,7 +42,7 @@ See README.md for the complete configuration table.
 ==============================================================================
 3. Commands                                          *herdr-agent-commands*
 
-:HerdrAgentOpen             Start or focus the workspace agent.
+:HerdrAgentOpen             Start or focus the current Herdr tab's agent.
 :HerdrAgentSendThis         Send a file range, or `this` plus a selection.
 :HerdrAgentSendFile         Send the current file reference.
 :HerdrAgentSendSelection    Send the active visual selection.

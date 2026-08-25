@@ -31,7 +31,8 @@ stylua --check lua plugin tests
 - Sidekick-specific behavior stays inside its adapter and must remain optional.
 - Interactive trust and approval decisions remain human actions.
 - Raw pane staging must reject terminal control bytes and must not synthesize Enter.
-- Resolve the caller's live workspace through `pane current --current`; inherited workspace variables can become stale.
+- Resolve the caller's live pane, tab, and workspace through `pane current --current`; inherited context can become
+  stale, and agent reuse must never cross a tab boundary.
 - New behavior needs a headless regression test, especially around blocked agents and terminal input.
 
 ## Pull requests

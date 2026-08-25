@@ -45,12 +45,19 @@ Each action follows the same sequence:
 
 1. Confirm that Neovim inherited a Herdr caller context.
 2. Resolve the live pane with `herdr pane current --current`.
-3. Find matching agents in the live workspace.
+3. Find matching agents in the live tab and workspace.
 4. Reuse one, ask the user to choose among several, or split and start a new one.
 5. Focus the agent, or stage context and then focus it.
 
-The live pane lookup is intentional. Herdr keeps launch-time environment variables in a process after a cross-workspace
-pane move, while `--current` resolves the caller's current pane and workspace.
+The live pane lookup is intentional. Herdr keeps launch-time environment variables in a process after a pane move,
+while `--current` resolves the caller's current pane, tab, and workspace. Agent reuse is scoped to both `workspace_id`
+and `tab_id`, so a sibling tab cannot capture an action from the caller tab. Herdr requires names to be globally
+unique, so default bridge names are derived from the live tab ID rather than only the workspace ID.
+
+The caller scope is resolved again after agent discovery or selection and before focus, staging, or pane creation. If
+the Neovim pane moved to another tab during that asynchronous window, the action fails closed and asks the user to
+retry. Automatically generated names are disambiguated when an agent moved from its original tab still owns the base
+name; configured names remain strict and report the global conflict.
 
 ## Staging and trust boundary
 

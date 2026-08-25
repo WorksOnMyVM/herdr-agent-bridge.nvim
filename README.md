@@ -29,22 +29,25 @@ project is independently distributed under MIT and does not bundle Sidekick sour
 
 ## Features
 
-- Opens or focuses one agent in the current Herdr workspace.
+- Opens or focuses one agent in the current Herdr tab.
 - Creates a right-hand agent pane at 30% width by default.
 - Sends the current file, cursor/range, or visual selection without nesting tmux inside Herdr.
 - Focuses an agent instead of typing when the latest Herdr discovery response reports it as `blocked`.
 - Treats Herdr's startup `agent_not_ready` response as a recoverable interactive state.
-- Resolves the live pane workspace before each action, so moving a pane does not leave discovery on the launch-time workspace.
+- Resolves the live pane, tab, and workspace before each action, so moving a pane does not leave discovery on stale
+  launch-time context.
 - Works without Sidekick through a built-in Neovim context provider.
 - Optionally reuses Sidekick's context renderer and prompt library.
 
 ## Requirements
 
 - Neovim 0.10 or newer.
-- Herdr 0.7.5 or newer; Herdr 0.8.2 is the currently verified version.
+- [Herdr 0.8.2](https://github.com/herdrdev/herdr/releases/tag/v0.8.2) or newer. The bridge relies on 0.8.2's
+  calling-pane resolution for `pane current --current`.
 - An agent executable supported by Herdr, such as `codex`, installed and authenticated normally.
-- Neovim must run inside a Herdr pane so `HERDR_ENV` and `HERDR_PANE_ID` are available. The live workspace is resolved
-  from that caller pane for every action; inherited `HERDR_WORKSPACE_ID` is launch-time information only.
+- Neovim must run inside a Herdr pane so `HERDR_ENV` and `HERDR_PANE_ID` are available. The live tab and workspace are
+  resolved from that caller pane for every action; inherited workspace and tab variables are launch-time information
+  only.
 
 The optional Sidekick provider follows Sidekick's own requirements, currently Neovim 0.11.2 or newer.
 
@@ -88,7 +91,7 @@ No keymaps are installed unless explicitly configured.
 
 | Mapping | Context | Result |
 | --- | --- | --- |
-| `<leader>aa` | — | Start or focus the workspace agent |
+| `<leader>aa` | — | Start or focus the current tab's agent |
 | `<leader>at` | `{this}` | Cursor/range reference in a file; `this` plus selection in a non-file buffer |
 | `<leader>af` | `{file}` | Current file reference, such as `@lua/example.lua` |
 | `<leader>av` | `{selection}` | Dedented visual selection |
@@ -96,6 +99,9 @@ No keymaps are installed unless explicitly configured.
 
 Context is pasted into the agent input and the pane is focused. It is deliberately not submitted automatically, so
 you can inspect or extend it before pressing Enter.
+
+Agent reuse is scoped to the caller's Herdr tab. If another tab in the same workspace already has a Codex pane,
+opening the bridge from the current tab creates or focuses a separate pane here instead of switching tabs.
 
 ## Context providers
 
@@ -162,8 +168,8 @@ require("herdr_agent").setup({
   agent = {
     kind = "codex",
     -- globally unique string matching [a-z][a-z0-9_-]{0,31},
-    -- function(workspace_id),
-    -- or generated nvim_<workspace>
+    -- function(workspace_id, tab_id),
+    -- or a globally unique name generated from the current tab ID
     name = nil,
   },
   pane = {
@@ -188,14 +194,19 @@ require("herdr_agent").setup({
 })
 ```
 
-Herdr agent names are unique across all live workspaces. If you override `agent.name` and use several workspaces at
-once, prefer a `function(workspace_id)` that derives a distinct valid name.
+Herdr agent names are globally unique across all live agents. The default name is derived from the current tab ID. If
+you override `agent.name` and use several tabs or workspaces at once, prefer a `function(workspace_id, tab_id)` that
+derives a distinct valid name. Existing one-argument functions still run because `workspace_id` remains the first
+argument, but Herdr will reject a second live agent if that function returns the same name for multiple tabs.
+
+If an automatically named agent pane is moved to another tab, the bridge adds a short numeric suffix when rebuilding
+the original tab's agent. Explicit string or function names are never changed automatically.
 
 ## Safety boundaries
 
 - The plugin does not accept Codex directory trust, approvals, or interactive questions for you.
 - An agent reported as blocked by the latest discovery snapshot is focused instead of sent staged context.
-- Existing Herdr agents and panes are reused; the plugin does not migrate tmux sessions.
+- Existing Herdr agents and panes are reused only within the current tab; the plugin does not migrate tmux sessions.
 - Context is limited to 64 KiB by default.
 - Context containing terminal control bytes is rejected before raw pane transport.
 - The project does not inspect nested tmux sessions.
