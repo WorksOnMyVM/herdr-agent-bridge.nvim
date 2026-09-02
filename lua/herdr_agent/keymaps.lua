@@ -3,6 +3,7 @@ local M = {}
 local installed = {}
 
 local definitions = {
+  toggle = { modes = { "n" }, method = "toggle", desc = "Toggle Agent / Code View" },
   open = { modes = { "n" }, method = "open", desc = "Open/Focus Herdr Agent" },
   send_this = { modes = { "n", "x" }, method = "send_this", desc = "Send This to Herdr Agent" },
   send_file = { modes = { "n" }, method = "send_file", desc = "Send File to Herdr Agent" },

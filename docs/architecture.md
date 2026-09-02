@@ -13,13 +13,14 @@ public API (lua/herdr_agent/init.lua)
         +----> context provider ----> built-in Neovim context
         |                       `----> optional Sidekick adapter
         |
-        `----> Herdr lifecycle and raw pane staging
+        `----> Herdr lifecycle, live view state, and raw pane staging
 ```
 
 The public API coordinates two independent capabilities:
 
 - A context provider renders templates and presents prompt choices.
-- The Herdr module discovers or starts an agent, stages text, and focuses its pane.
+- The Herdr module discovers or starts an agent, reads live layout state, switches views, stages text, and focuses the
+  agent pane.
 
 Neither capability knows about LazyVim keymaps or plugin-manager configuration. The `plugin/` entrypoint only registers
 commands, and `keymaps.lua` only installs explicitly configured mappings.
@@ -58,6 +59,29 @@ The caller scope is resolved again after agent discovery or selection and before
 the Neovim pane moved to another tab during that asynchronous window, the action fails closed and asks the user to
 retry. Automatically generated names are disambiguated when an agent moved from its original tab still owns the base
 name; configured names remain strict and report the global conflict.
+
+## View-state contract
+
+The public interface keeps three caller intents distinct:
+
+- `open()` restores the unzoomed layout and focuses the agent.
+- `toggle()` creates and focuses an agent when none exists. With an existing agent, it enters Code View from an
+  unzoomed layout, or restores the layout and focuses the agent from Code View.
+- Context-staging actions restore the layout and focus the agent after staging editable text.
+
+Every `toggle()` invocation reads view state from the live `herdr pane layout --pane <caller-pane-id>` response. The
+bridge uses `result.layout.zoomed` as the source of truth and explicit `pane zoom --on` / `--off` operations; it does
+not cache a plugin-owned hidden flag or expose a visibility-policy setting. Deterministic open and staging paths use an
+explicit `--off` operation to reveal the layout without consulting plugin state.
+
+Code View is Herdr's tab-local pane zoom. Only Neovim is rendered while zoomed, so every sibling pane in the current
+tab is temporarily hidden. Their processes continue running, and Herdr retains the underlying panes, splits, and
+geometry so the layout can be restored.
+
+Open, toggle, and staging operations share one in-process FIFO. This preserves invocation order across rapid or mixed
+actions and prevents duplicate starts while an earlier discovery is still running. Pane splits and zoom operations
+target explicit pane IDs rather than mutable server focus. After a multi-agent picker returns, the bridge refreshes the
+agent list and caller layout before focusing a pane or sending terminal input.
 
 ## Staging and trust boundary
 

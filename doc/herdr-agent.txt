@@ -6,7 +6,8 @@ CONTENTS                                                     *herdr-agent*
 1. Introduction                                      |herdr-agent-introduction|
 2. Setup                                                    |herdr-agent-setup|
 3. Commands                                              |herdr-agent-commands|
-4. Context providers                            |herdr-agent-context-providers|
+4. View behavior                                    |herdr-agent-view-behavior|
+5. Context providers                            |herdr-agent-context-providers|
 
 ==============================================================================
 1. Introduction                                  *herdr-agent-introduction*
@@ -28,7 +29,8 @@ No keymaps are installed by default. Example: >lua
     context = { provider = "auto" },
     pane = { size = 0.30 },
     keymaps = {
-      open = "<leader>aa",
+      toggle = "<leader>aa",
+      -- open = "<leader>ao", -- always reveal and focus
       send_this = "<leader>at",
       send_file = "<leader>af",
       send_selection = "<leader>av",
@@ -39,10 +41,14 @@ No keymaps are installed by default. Example: >lua
 
 See README.md for the complete configuration table.
 
+keymaps.toggle is recommended for <leader>aa. keymaps.open remains
+available for a mapping that always reveals and focuses the agent.
+
 ==============================================================================
 3. Commands                                          *herdr-agent-commands*
 
-:HerdrAgentOpen             Start or focus the current Herdr tab's agent.
+:HerdrAgentToggle           Toggle between Agent View and Code View.
+:HerdrAgentOpen             Always reveal and focus the current tab's agent.
 :HerdrAgentSendThis         Send a file range, or `this` plus a selection.
 :HerdrAgentSendFile         Send the current file reference.
 :HerdrAgentSendSelection    Send the active visual selection.
@@ -50,7 +56,23 @@ See README.md for the complete configuration table.
 :checkhealth herdr_agent    Check Herdr and context-provider availability.
 
 ==============================================================================
-4. Context providers                        *herdr-agent-context-providers*
+4. View behavior                                *herdr-agent-view-behavior*
+
+When the current tab has no matching agent, toggle creates and focuses one.
+When an agent exists, toggle enters Code View from a normal layout, or
+restores the layout and focuses the agent from Code View.
+
+Code View uses Herdr's tab-local pane zoom. Only Neovim is shown; all sibling
+panes in that tab are temporarily hidden, but their processes and the
+underlying split layout remain intact. Every toggle reads the live Herdr
+layout; the plugin does not keep a hidden-state flag.
+
+Open and context-staging actions always reveal the layout and focus the agent.
+View-changing actions run in invocation order. Rapid shortcuts cannot race to
+start duplicate agents or leave an older action's view state behind.
+
+==============================================================================
+5. Context providers                        *herdr-agent-context-providers*
 
 "builtin" supports file, position, line, this, selection, buffers,
 diagnostics, diagnostics_all, quickfix, and configurable prompts without

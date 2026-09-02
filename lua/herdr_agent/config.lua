@@ -36,6 +36,7 @@ local defaults = {
     tests = "Can you write tests for {this}?",
   },
   keymaps = {
+    toggle = false,
     open = false,
     send_this = false,
     send_file = false,

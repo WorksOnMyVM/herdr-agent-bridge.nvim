@@ -4,6 +4,7 @@ end
 vim.g.loaded_herdr_agent_bridge = 1
 
 local commands = {
+  HerdrAgentToggle = { method = "toggle" },
   HerdrAgentOpen = { method = "open" },
   HerdrAgentSendFile = { method = "send_file" },
   HerdrAgentSendThis = { method = "send_this", range = true, restore_selection = true },

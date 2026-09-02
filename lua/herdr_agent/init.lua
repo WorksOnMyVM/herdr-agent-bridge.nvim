@@ -24,6 +24,10 @@ function M.open()
   Herdr.open()
 end
 
+function M.toggle()
+  Herdr.toggle()
+end
+
 function M.send_file()
   send("{file}")
 end

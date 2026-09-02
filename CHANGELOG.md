@@ -10,6 +10,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Require Herdr 0.8.2 or newer for reliable calling-pane resolution.
+- Recommend `keymaps.toggle` for `<leader>aa` while preserving `open()`, `:HerdrAgentOpen`, and `keymaps.open` as
+  deterministic reveal-and-focus interfaces.
+- Restore a zoomed caller layout before focusing an agent from open or context-staging actions.
+- Serialize view-changing actions, target splits by caller pane ID, and revalidate multi-agent selections before focus
+  or terminal input.
 
 ### Fixed
 
@@ -20,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `toggle()`, `:HerdrAgentToggle`, and `keymaps.toggle` for switching between Agent View and a Herdr-native Code View.
 - Herdr-managed agent pane creation, discovery, focus, and context staging.
 - Safe handling for blocked agents and `agent_not_ready` startup responses.
 - Built-in Neovim context and prompt provider.

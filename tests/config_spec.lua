@@ -7,6 +7,7 @@ T.test("config exposes conservative defaults", function()
   local opts = Config.setup()
   T.eq(opts.pane.size, 0.30)
   T.eq(opts.context.provider, "auto")
+  T.eq(opts.keymaps.toggle, false)
   T.eq(opts.keymaps.open, false)
 end)
 

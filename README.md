@@ -29,7 +29,8 @@ project is independently distributed under MIT and does not bundle Sidekick sour
 
 ## Features
 
-- Opens or focuses one agent in the current Herdr tab.
+- Starts, reveals, or focuses one agent in the current Herdr tab.
+- Toggles between Agent View and Code View without stopping the agent or rebuilding its pane.
 - Creates a right-hand agent pane at 30% width by default.
 - Sends the current file, cursor/range, or visual selection without nesting tmux inside Herdr.
 - Focuses an agent instead of typing when the latest Herdr discovery response reports it as `blocked`.
@@ -43,7 +44,7 @@ project is independently distributed under MIT and does not bundle Sidekick sour
 
 - Neovim 0.10 or newer.
 - [Herdr 0.8.2](https://github.com/herdrdev/herdr/releases/tag/v0.8.2) or newer. The bridge relies on 0.8.2's
-  calling-pane resolution for `pane current --current`.
+  calling-pane resolution for `pane current --current` and uses native pane layout and zoom commands for Code View.
 - An agent executable supported by Herdr, such as `codex`, installed and authenticated normally.
 - Neovim must run inside a Herdr pane so `HERDR_ENV` and `HERDR_PANE_ID` are available. The live tab and workspace are
   resolved from that caller pane for every action; inherited workspace and tab variables are launch-time information
@@ -64,7 +65,8 @@ With lazy.nvim:
     context = { provider = "auto" },
     pane = { size = 0.30 },
     keymaps = {
-      open = "<leader>aa",
+      toggle = "<leader>aa",
+      -- open = "<leader>ao", -- optional: always reveal and focus the agent
       send_this = "<leader>at",
       send_file = "<leader>af",
       send_selection = "<leader>av",
@@ -87,21 +89,31 @@ For local development, replace the repository string with:
 
 No keymaps are installed unless explicitly configured.
 
+`keymaps.toggle` is recommended for `<leader>aa`. `keymaps.open` remains available when you always want to reveal and
+focus the agent.
+
 ## Recommended workflow
 
 | Mapping | Context | Result |
 | --- | --- | --- |
-| `<leader>aa` | — | Start or focus the current tab's agent |
+| `<leader>aa` | — | Create/focus an agent if needed; otherwise toggle Agent View / Code View |
 | `<leader>at` | `{this}` | Cursor/range reference in a file; `this` plus selection in a non-file buffer |
 | `<leader>af` | `{file}` | Current file reference, such as `@lua/example.lua` |
 | `<leader>av` | `{selection}` | Dedented visual selection |
 | `<leader>ap` | Prompt library | Select a rendered prompt and stage it in the agent input |
 
-Context is pasted into the agent input and the pane is focused. It is deliberately not submitted automatically, so
-you can inspect or extend it before pressing Enter.
+Code View uses Herdr's tab-local pane zoom: only Neovim is shown. All sibling panes in that tab are temporarily hidden,
+but their processes and the underlying split layout remain intact. Each toggle reads the live Herdr layout instead of
+caching a hidden-state flag. Returning to Agent View restores the layout and focuses the selected agent.
+
+`open()` and `:HerdrAgentOpen` remain deterministic: they always reveal and focus the current tab's agent. After a
+context action, text is pasted into the agent input, the layout is revealed, and the agent pane is focused. It is
+deliberately not submitted automatically, so you can inspect or extend it before pressing Enter.
 
 Agent reuse is scoped to the caller's Herdr tab. If another tab in the same workspace already has a Codex pane,
-opening the bridge from the current tab creates or focuses a separate pane here instead of switching tabs.
+using the bridge from the current tab creates or focuses a separate pane here instead of switching tabs.
+View-changing actions run in invocation order, so rapid shortcut presses cannot race each other or create duplicate
+agent panes.
 
 ## Context providers
 
@@ -147,18 +159,20 @@ require("herdr_agent").setup({
 
 ## Commands
 
-- `:HerdrAgentOpen`
-- `:HerdrAgentSendThis`
-- `:HerdrAgentSendFile`
-- `:HerdrAgentSendSelection`
-- `:HerdrAgentPrompt`
-- `:checkhealth herdr_agent`
+- `:HerdrAgentToggle` — switch between Agent View and Code View, creating an agent when needed.
+- `:HerdrAgentOpen` — always reveal and focus the current tab's agent.
+- `:HerdrAgentSendThis` — stage the current file range or non-file selection.
+- `:HerdrAgentSendFile` — stage the current file reference.
+- `:HerdrAgentSendSelection` — stage the active visual selection.
+- `:HerdrAgentPrompt` — select and stage a rendered prompt.
+- `:checkhealth herdr_agent` — check Herdr and context-provider availability.
 
 ## Lua API
 
-`require("herdr_agent")` exposes `setup`, `open`, `send_this`, `send_file`, `send_selection`, `prompt`, and
-`context_provider`. The last function returns the active provider name (`"builtin"`, `"sidekick"`, or a custom
-provider's `name`) and is useful for diagnostics.
+`require("herdr_agent")` exposes `setup`, `toggle`, `open`, `send_this`, `send_file`, `send_selection`, `prompt`, and
+`context_provider`. `toggle` is the user-facing view switch; `open` always reveals and focuses the agent. The last
+function returns the active provider name (`"builtin"`, `"sidekick"`, or a custom provider's `name`) and is useful for
+diagnostics.
 
 ## Configuration
 
@@ -184,6 +198,7 @@ require("herdr_agent").setup({
     -- merged with the built-in prompt library
   },
   keymaps = {
+    toggle = false,
     open = false,
     send_this = false,
     send_file = false,
@@ -207,6 +222,10 @@ the original tab's agent. Explicit string or function names are never changed au
 - The plugin does not accept Codex directory trust, approvals, or interactive questions for you.
 - An agent reported as blocked by the latest discovery snapshot is focused instead of sent staged context.
 - Existing Herdr agents and panes are reused only within the current tab; the plugin does not migrate tmux sessions.
+- View-changing actions are serialized, and multi-agent selections are revalidated against the live tab before focus
+  or terminal input.
+- Code View changes presentation only: sibling panes are temporarily hidden by Herdr zoom, while their processes and
+  split layout remain intact.
 - Context is limited to 64 KiB by default.
 - Context containing terminal control bytes is rejected before raw pane transport.
 - The project does not inspect nested tmux sessions.
